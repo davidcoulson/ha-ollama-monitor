@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+- reload_code: rollback hardening, protected setup after the swap, Marketplace restart-repair handling (from ha-hot-reload).
+
 ## 0.3.2
 
 - The unreachable repair is cleared after a reload and when the entry is removed.
