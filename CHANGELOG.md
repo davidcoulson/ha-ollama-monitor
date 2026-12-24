@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.1
+
+- Releases are now numbered by date (YYYY.MM.DD.N). No code changes since 0.3.5.
+
 ## 0.3.5
 
 - reload_code: rollback hardening, protected setup after the swap, Marketplace restart-repair handling (from ha-hot-reload).
