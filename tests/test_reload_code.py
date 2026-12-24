@@ -20,6 +20,7 @@ from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.loader import DATA_INTEGRATIONS
 
 from .conftest import URL_BASE
 
@@ -1094,3 +1095,50 @@ async def test_a_reload_with_no_entry_loaded_still_works(
     old = current()
     await reload_code(hass)  # nothing to set up, so nothing to check afterwards
     assert current() is not old
+
+
+async def test_reload_replaces_the_integration_record_and_translations(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    records = hass.data[DATA_INTEGRATIONS]
+    old_record = records[DOMAIN]
+    with patch(
+        "custom_components.ollama_monitor.async_invalidate_translations"
+    ) as invalidate:
+        await reload_code(hass)
+
+    assert records[DOMAIN] is not old_record
+    assert invalidate.call_count == 1
+    assert invalidate.call_args.args[1] == {DOMAIN}
+
+
+async def test_a_domain_missing_from_the_rescan_unloads_nothing(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    old = current()
+    with (
+        patch(
+            "custom_components.ollama_monitor.async_get_custom_components",
+            AsyncMock(return_value={}),
+        ),
+        pytest.raises(HomeAssistantError, match="does not accept the files"),
+    ):
+        await reload_code(hass)
+
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert current() is old
+
+
+async def test_a_rollback_puts_the_integration_record_back(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    edit_code: Callable[[str, str], None],
+) -> None:
+    records = hass.data[DATA_INTEGRATIONS]
+    old_record = records[DOMAIN]
+    edit_code("const.py", "\nNAME = no_such_name\n")
+
+    with pytest.raises(HomeAssistantError, match="previous code is running again"):
+        await reload_code(hass)
+
+    assert records[DOMAIN] is old_record
