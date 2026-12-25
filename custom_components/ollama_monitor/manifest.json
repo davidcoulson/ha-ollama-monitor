@@ -11,5 +11,5 @@
   "loggers": ["custom_components.ollama_monitor"],
   "quality_scale": "platinum",
   "requirements": [],
-  "version": "2026.12.24.1"
+  "version": "2026.12.24.2"
 }
